@@ -58,6 +58,20 @@ public:
         components_.push_back(std::move(component));
     }
 
+    template <typename T>
+    T* GetComponent() const
+    {
+        for (const auto& comp : components_)
+        {
+            if (T* casted = dynamic_cast<T*>(comp.get()))
+            {
+                return casted;
+            }
+        }
+        return nullptr;
+
+    }
+
     void ProcessInput(const bool* keys)
     {
         for (auto& comp : components_)
@@ -166,17 +180,13 @@ class InputComponent : public Component
 public:
     explicit InputComponent(Actor* owner)
         : Component(owner)
-        , moveComponent_(nullptr)
     {}
-
-    void SetMoveComponent(MoveComponent* moveComponent)
-    {
-        moveComponent_ = moveComponent;
-    }
 
     void ProcessInput(const bool* keys) override
     {
-        if (!moveComponent_) return;
+        auto moveComponent = owner_->GetComponent<MoveComponent>();
+        if (!moveComponent) return;
+
 
         float rotFactor = 0.0f;
         if (keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT])
@@ -187,14 +197,12 @@ public:
         {
             rotFactor = 1.0f;
         }
-        moveComponent_->SetRotationFactor(rotFactor);
+        moveComponent->SetRotationFactor(rotFactor);
 
         bool thrusting = keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_UP];
-        moveComponent_->SetThrusting(thrusting);
+        moveComponent->SetThrusting(thrusting);
     }
 
-private:
-    MoveComponent* moveComponent_;
 };
 
 class ShipRenderComponent : public Component
@@ -244,8 +252,6 @@ int main()
     auto moveComp = std::make_unique<MoveComponent>(&ship, 4.0f, 300.0f);
     auto inputComp = std::make_unique<InputComponent>(&ship);
     auto renderComp = std::make_unique<ShipRenderComponent>(&ship);
-
-    inputComp->SetMoveComponent(moveComp.get());
 
     ship.AddComponent(std::move(moveComp));
     ship.AddComponent(std::move(inputComp));
